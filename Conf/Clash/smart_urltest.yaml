@@ -1,0 +1,583 @@
+# ===========================================================
+# 说明: 仅适用于bettbox的smart urltest模式(https://github.com/appshubcc/Bettbox/releases/tag/v1.20.5)
+# ===========================================================
+
+# ========================= 基本锚点 =========================
+# 订阅信息
+BaseProxyProvider: &base_ProxyProvider {type: http, interval: 86400, health-check: {enable: true}}
+proxy-providers:
+  我的订阅: &mySub {<<: *base_ProxyProvider, url: 订阅链接}
+
+# 过滤器
+# # 倍率过滤
+FilterFor_HR: &filterForHR '^(?=.*(?:[2-9][0-9]*|[1-9][0-9]+\.[0-9]+)[×x]).*$'
+FilterOut_HR: &filterOutHR '^(?!.*(?:[2-9][0-9]*|[1-9][0-9]*\.[0-9]+)[×x]).*$'
+FilterFor_NR: &filterForNR '^(?!.*(?:[2-9][0-9]*|[1-9][0-9]*\.[0-9]+|0\.0?[0-9]+)[×x]).*$'
+FilterOut_NR: &filterOutNR '^(?!.*[×x]).*$'
+FilterFor_LR: &filterForLR '^(?=.*(?:0\.1[×x]|0\.01[×x]|0\.1\b|0\.0[0-9])).*$'
+FilterOut_LR: &filterOutLR '^(?!.*(?:0\.1[×x]|0\.01[×x]|0\.1\b|0\.0[0-9])).*$'
+
+# # 地区+倍率过滤
+FilterOutLR_HK: &filterOutLR_HK '^(?i)(?!.*(0\.1[×x]|0\.01[×x]|0\.1\b|0\.0[0-9]))(?=.*(🇭🇰|香港|\b(HK|HongKong|Hong Kong)\b)).*$'
+FilterOutLR_TW: &filterOutLR_TW '^(?i)(?!.*(0\.1[×x]|0\.01[×x]|0\.1\b|0\.0[0-9]))(?=.*(🇨🇳|🇹🇼|台湾|\b(TW|Taiwan)\b)).*$'
+FilterOutLR_JP: &filterOutLR_JP '^(?i)(?!.*(0\.1[×x]|0\.01[×x]|0\.1\b|0\.0[0-9]))(?=.*(🇯🇵|日本|\b(JP|Japan)\b)).*$'
+FilterOutLR_KR: &filterOutLR_KR '^(?i)(?!.*(0\.1[×x]|0\.01[×x]|0\.1\b|0\.0[0-9]))(?=.*(🇰🇷|韩国|\b(KR|South Korea)\b)).*$'
+FilterOutLR_US: &filterOutLR_US '^(?i)(?!.*(0\.1[×x]|0\.01[×x]|0\.1\b|0\.0[0-9]))(?=.*(🇺🇸|美国|\b(US|USA|United States)\b)).*$'
+FilterOutLR_SG: &filterOutLR_SG '^(?i)(?!.*(0\.1[×x]|0\.01[×x]|0\.1\b|0\.0[0-9]))(?=.*(🇸🇬|新加坡|狮城|\b(SG|Singapore)\b)).*$'
+FilterOutLR_OT: &filterOutLR_OT '^(?i)(?!.*(0\.1[×x]|0\.01[×x]|0\.1\b|0\.0[0-9]))(?!.*(🇭🇰|香港|\b(HK|HongKong|Hong Kong)\b|🇨🇳|🇹🇼|台湾|\b(TW|Taiwan)\b|🇯🇵|日本|\b(JP|Japan)\b|🇰🇷|韩国|\b(KR|South Korea)\b|🇺🇸|美国|\b(US|USA|United States)\b|🇸🇬|新加坡|狮城|\b(SG|Singapore)\b)).*$'
+
+# ========================= 核心配置 =========================
+ipv6: false
+allow-lan: false
+unified-delay: true
+tcp-concurrent: true
+log-level: info
+mixed-port: 7893
+
+geodata-mode: false
+geo-auto-update: true
+geo-update-interval: 72
+geox-url:
+  mmdb: "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/Country-without-asn.mmdb"
+
+profile:
+  store-fake-ip: true
+  store-selected: true 
+
+sniffer:
+  enable: true
+  parse-pure-ip: true
+  force-dns-mapping: true
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  skip-domain:
+    - '+.push.apple.com'
+
+tun:
+  enable: false
+  stack: mixed
+  dns-hijack: [any:53]
+  auto-route: true
+  auto-redirect: true
+  auto-detect-interface: true
+  strict-route: false
+
+dns:
+  enable: true
+  ipv6: false
+  prefer-h3: false
+  respect-rules: false
+  use-hosts: true
+  listen: :1053
+  cache-algorithm: arc
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter: ['+.lan', '+.local', '*', '+.srv.nintendo.net', 'lancache.steamcontent.com', '+.xboxlive.com', 'xbox.*.microsoft.com', '+.msftncsi.com', '+.msftconnecttest.com', '+.battlenet.com.cn', '+.battlenet.com', '+.blzstatic.cn', '+.battle.net', '+.turn.twilio.com', '+.cmpassport.com', 'id6.me', 'open.e.189.cn', 'mdn.open.wo.cn', 'opencloud.wostore.cn', 'auth.wosms.cn', '+.10099.com.cn']
+  
+  default-nameserver:
+    - 223.5.5.5#DIRECT
+    - 119.29.29.29#DIRECT
+  nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  proxy-server-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  nameserver-policy:
+    "*": system
+    "myembylife.indevs.in": https://cloudflare-dns.com/dns-query
+    "rule-set:CYaml-Lan,CText-Lan,CYaml-Direct,CText-Direct": system
+    "rule-set:CYaml-Grok,CYaml-OpenAI,CYaml-Gemini,CYaml-Cursor,CYaml-Anthropic,CText-AI,DText-AI_NonIp":
+        - https://cloudflare-dns.com/dns-query
+        - https://dns.google/dns-query
+    "rule-set:CYaml-RSSHub,CYaml-Bangumi,CYaml-Stage1st,CYaml-Discuz,CYaml-Discourse,CYaml-Reddit,CYaml-Tumblr,CYaml-Discord,CYaml-Twitter,CYaml-Whatsapp,CYaml-Threads,CYaml-Instagram,CYaml-Facebook,CYaml-SocialMediaGlobal":
+        - https://cloudflare-dns.com/dns-query
+        - https://dns.google/dns-query
+hosts:
+  dns.alidns.com: [223.5.5.5,223.6.6.6]
+  doh.pub: [1.12.12.12,120.53.53.53]
+  cloudflare-dns.com: [1.1.1.1,1.0.0.1]
+
+# ========================= 基本策略组 =========================
+# # 基础策略
+BaseDirect: &base_direct {type: select, hidden: true, proxies: [DIRECT]}
+BaseReject: &base_reject {type: select, hidden: true, proxies: [REJECT]}
+BaseDrop: &base_drop {type: select, hidden: true, proxies: [REJECT-DROP]}
+
+BaseSelect: &base_select {type: select, hidden: false, empty-fallback: REJECT}
+BaseURLTest: &base_urltest {type: url-test, hidden: true, empty-fallback: REJECT}
+BaseFallback: &base_fallback {type: fallback, hidden: true, empty-fallback: REJECT}
+
+# # 全局策略
+Proxy_Global: &p_global {type: select, hidden: false, proxies: [🎯 直接连接, 🚀 自动选择, 👋 手动选择, ♿️ 低倍选择, 💯 高倍选择]}
+Proxy_Auto: &p_auto {type: url-test, hidden: false, proxies: [🇭🇰 香港自动, 🇨🇳 台湾自动, 🇯🇵 日本自动, 🇰🇷 韩国自动, 🇺🇸 美国自动, 🇸🇬 狮城自动]}
+Proxy_Reject: &p_reject {type: select, hidden: false, proxies: [🈲 禁止访问, ⚪ 丢弃请求, 🎯 直接连接, 🌐 全局选择, 🚀 自动选择, 👋 手动选择, ♿️ 低倍选择, 💯 高倍选择]}
+Proxy_Final: &p_final {type: select, hidden: false, proxies: [🎯 直接连接, 🌐 全局选择, 🚀 自动选择, 👋 手动选择, ♿️ 低倍选择, 💯 高倍选择, 🈲 禁止访问, ⚪ 丢弃请求]}
+
+
+# ## 初始选择策略(导入生效时/首次使用时)
+Head_Global: &head_global {type: select, proxies: [🌐 全局选择, 🎯 直接连接, 🚀 自动选择, 👋 手动选择, ♿️ 低倍选择, 💯 高倍选择, 🈲 禁止访问, ⚪ 丢弃请求, 🇭🇰 香港自动, 🇨🇳 台湾自动, 🇯🇵 日本自动, 🇰🇷 韩国自动, 🇺🇸 美国自动, 🇸🇬 狮城自动]}
+Head_Direct: &head_direct {type: select, proxies: [🎯 直接连接, 🌐 全局选择, 🚀 自动选择, 👋 手动选择, ♿️ 低倍选择, 💯 高倍选择, 🈲 禁止访问, ⚪ 丢弃请求, 🇭🇰 香港自动, 🇨🇳 台湾自动, 🇯🇵 日本自动, 🇰🇷 韩国自动, 🇺🇸 美国自动, 🇸🇬 狮城自动]}
+# ========================= 代理策略组 =========================
+proxy-groups:
+  - {name: 🌐 全局选择, <<: *p_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Global.png}
+  - {name: 🚀 自动选择, <<: *p_auto, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png}
+  - {name: 👋 手动选择, <<: *base_select, include-all: true, filter: *filterOutLR, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Clubhouse.png}
+
+  - {name: ♿️ 低倍选择, <<: *base_urltest, include-all: true, filter: *filterForLR, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Loop.png}
+  - {name: 💯 高倍选择, <<: *base_urltest, include-all: true, filter: *filterForHR, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Bypass.png}
+
+  - {name: 🚫 隐私拦截, <<: *p_reject, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Advertising.png}
+  - {name: 📵 软件升级, <<: *p_reject, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple_Update.png}
+  - {name: ⛔ 让我访问, <<: *p_final, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Direct.png}
+
+  - {name: 🤖 人工智能, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/AI.png}
+  - {name: 📚 学术研究, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Ox.png}
+  - {name: 🔞 限制浏览, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apeach.png}
+  - {name: 🇯🇵 整点烧鸟, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Japan.png}
+  - {name: 🇰🇷 整点泡菜, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Korea.png}
+  - {name: 🇺🇸 整点炸鸡, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_States.png}
+
+  - {name: 💰 加密货币, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Cryptocurrency_1.png}
+  - {name: 📱 电子通讯, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Telegram.png}
+  - {name: 💃 社交平台, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Twitter.png}
+  - {name: 🍻 哔哩哔哩, <<: *head_direct, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/bilibili_3.png}
+  - {name: 🌟 抖音视频, <<: *head_direct, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TikTok.png}
+  - {name: 📹 巴哈姆特, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Bahamut.png}
+  - {name: 🎞️ 媒体推流, <<: *head_direct, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Proxy.png}
+  - {name: 🎥 国外媒体, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/ForeignMedia.png}
+  - {name: 🎬 国内媒体, <<: *head_direct, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/DomesticMedia.png}
+  - {name: 🎮 游戏平台, <<: *head_direct, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Game.png}
+  - {name: 🐳 开发工具, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Copilot.png}
+  - {name: 🕊️ 谷歌服务, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Google_Search.png}
+  - {name: Ⓜ️ 微软服务, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Microsoft.png}
+  - {name: 🍏 苹果服务, <<: *head_direct, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple_2.png}
+  - {name: 🍎 苹果服务, <<: *head_direct, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png}
+  - {name: ☁️ 云服务商, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Cloudflare.png}
+  - {name: 🍟 整点薯条, <<: *head_global, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Fries.png}
+  - {name: 🍔 整点汉堡, <<: *head_direct, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Final.png}
+
+  - {name: 🇭🇰 香港自动, <<: *base_urltest, include-all: true, filter: *filterOutLR_HK, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Hong_Kong.png}
+  - {name: 🇨🇳 台湾自动, <<: *base_urltest, include-all: true, filter: *filterOutLR_TW, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Taiwan.png}
+  - {name: 🇯🇵 日本自动, <<: *base_urltest, include-all: true, filter: *filterOutLR_JP, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Japan.png}
+  - {name: 🇰🇷 韩国自动, <<: *base_urltest, include-all: true, filter: *filterOutLR_KR, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Korea.png}
+  - {name: 🇺🇸 美国自动, <<: *base_urltest, include-all: true, filter: *filterOutLR_US, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_States.png}
+  - {name: 🇸🇬 狮城自动, <<: *base_urltest, include-all: true, filter: *filterOutLR_SG, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Singapore.png}
+
+  - {name: 🎯 直接连接, <<: *base_direct,  icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Available_1.png}
+  - {name: 🈲 禁止访问, <<: *base_reject,  icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Reject.png}
+  - {name: ⚪ 丢弃请求, <<: *base_drop,  icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Clubhouse_2.png}
+
+# rule-anchor:
+  # Class_Text: &c_text {type: http, behavior: classical, format: text, interval: 259000}
+  # Class_Yaml: &c_yaml {type: http, behavior: classical, format: yaml, interval: 259000}
+
+  # DOMAIN_MRS: &d_mrs {type: http, behavior: domain, format: mrs, interval: 259000}
+  # DOMAIN_TEXT: &d_text {type: http, behavior: domain, format: text, interval: 259000}
+  # DOMAIN_YAML: &d_yaml {type: http, behavior: domain, format: yaml, interval: 259000}
+
+  # IP_MRS: &ip_mrs {type: http, behavior: ipcidr, format: mrs, interval: 259000}
+  # IP_TEXT: &ip_text {type: http, behavior: ipcidr, format: text, interval: 259000}
+  # IP_YAML: &ip_yaml {type: http, behavior: ipcidr, format: yaml, interval: 259000}
+
+rule-providers:
+  # 直连修正
+  CYaml-Lan:                { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Lan_classical_24817c9e646b9514.yaml}
+  CText-Lan:                { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/Lan.list}
+  CYaml-Direct:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Direct_classical_055a900ccd414d6a.yaml}
+  CText-Direct:             { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/Direct.list}
+  # 下载服务
+  CYaml-GameDownload:       { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/GameDownload_classical_323bbd133b5a7f3d.yaml}
+  CText-DownloadCDN_Global: { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/DownloadCDN_Global.list}
+  CText-DownloadCDN_CN:     { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/DownloadCDN_CN.list}
+  CYaml-Download:           { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Download_classical_05331ff776bda84e.yaml}
+  # 🚫 隐私拦截
+  CYaml-STUN:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/STUN_classical_22154a5f5ad256ef.yaml}
+  CText-Reject:             { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/Reject.list}
+  CText-Prevent_DNS_Leaks:  { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/Prevent_DNS_Leaks.list}
+  DMrs-Privacy:             { interval: 259000, type: http, behavior: domain, format: mrs, url: https://magicrule.pages.dev/data/_shared/artifacts/Privacy_domain-mrs_4cba62738a6a6290.mrs}
+  IMrs-Privacy:             { interval: 259000, type: http, behavior: ipcidr, format: mrs, url: https://magicrule.pages.dev/data/_shared/artifacts/Privacy_ipcidr-mrs_58d172d75d69beab.mrs}
+  CYaml-Hijacking:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Hijacking_classical_7fab12900e7b18d2.yaml}
+  CText-Tracking:           { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/666OS/rules/release/mihomo/Tracking.txt}
+  DMrs-AdvertisingLite:     { interval: 259000, type: http, behavior: domain, format: mrs, url: https://magicrule.pages.dev/data/_shared/artifacts/AdvertisingLite_domain-mrs_031c041beecdb751.mrs}
+  IMrs-AdvertisingLite:     { interval: 259000, type: http, behavior: ipcidr, format: mrs, url: https://magicrule.pages.dev/data/_shared/artifacts/AdvertisingLite_ipcidr-mrs_7c4341c5ef69ce38.mrs}
+ 
+  CText-RejectNoDropNonIp:  { interval: 259000, type: http, behavior: classical, format: text, url: https://ruleset.skk.moe/Clash/non_ip/reject-no-drop.txt}
+  CText-RejectDropNonIp:    { interval: 259000, type: http, behavior: classical, format: text, url: https://ruleset.skk.moe/Clash/non_ip/reject-drop.txt}
+  CText-RejectNonIp:        { interval: 259000, type: http, behavior: classical, format: text, url: https://ruleset.skk.moe/Clash/non_ip/reject.txt}
+  DText-Reject:             { interval: 259000, type: http, behavior: domain, format: text, url: https://ruleset.skk.moe/Clash/domainset/reject.txt}
+  DText-RejectExtra:        { interval: 259000, type: http, behavior: domain, format: text, url: https://ruleset.skk.moe/Clash/domainset/reject_extra.txt}
+  CText-RejectIp:           { interval: 259000, type: http, behavior: classical, format: text, url: https://ruleset.skk.moe/Clash/ip/reject.txt}
+  # 📵 软件升级
+  CYaml-AppleUpdate:        { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/AppleUpdate_classical_10f9dde67c682c5a.yaml}
+  CText-SystemOTA:          { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/666OS/rules/release/mihomo/SystemOTA.txt}
+  # 🤖 人工智能
+  CYaml-Grok:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Grok_classical_a6f6c20793a48fed.yaml}
+  CYaml-OpenAI:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/OpenAI_classical_cda01886e7b2ee62.yaml}
+  CYaml-Gemini:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Gemini_classical_5cce94bda31ad8d5.yaml}
+  CYaml-Cursor:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/Cursor_classical_8d95480fc380f5ba.yaml}
+  CYaml-Anthropic:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Anthropic_classical_e8dc18b70475045a.yaml}
+  CYaml-GlobalAI:           { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/GlobalAI_classical_53616f647b807ae2.yaml}
+  CText-AI:                 { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/AI.list}
+  DText-AI_NonIp:           { interval: 259000, type: http, behavior: domain, format: text, url: https://ruleset.skk.moe/Clash/non_ip/ai.txt}
+  IText-AI_Ip:              { interval: 259000, type: http, behavior: ipcidr, format: text,  url: https://ruleset.skk.moe/Clash/ip/ai.txt}
+  # 📚 学术研究
+  CYaml-Picacg:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule.kelee.one/Clash/Picacg.yaml}
+  CYaml-EHGallery:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule.kelee.one/Clash/EHGallery.yaml}
+  CYaml-CopyManga:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/CopyManga_classical_9e132bbca1c8693c.yaml}
+  CYaml-GlobalScholar:      { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/GlobalScholar_classical_619cb5c181684903.yaml}
+  # 🔞 限制浏览
+  CText-Porn1:              { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/Porn.list}
+  CText-Porn2:              { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/666OS/rules/release/mihomo/Porn.txt}
+  # 💰 加密货币
+  CYaml-OneKey:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/OneKey_classical_4ba950cd11e0ff9d.yaml}
+  CYaml-Bybit:              { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/Bybit_classical_1e61957fd4a49295.yaml}
+  CYaml-Binance:            { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Binance_classical_c9de9678cd2de92a.yaml}
+  CYaml-Cryptocurrency:     { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Cryptocurrency_classical_66825de9ba0fd5b9.yaml}
+  CText-Crypto:             { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/Crypto.list}
+  # 🇯🇵 整点烧鸟
+  CYaml-NHK:                { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/NHK_classical_6403cd3fd9f0d9f7.yaml}
+  CYaml-Asahi:              { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/Asahi_classical_95897c61e037af08.yaml}
+  CYaml-Nikkei:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Nikkei_classical_9987f99e93d10a6e.yaml}
+  CYaml-DMM:                { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/DMM_classical_4a1fa3346561bc61.yaml}
+  CYaml-Pixiv:              { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Pixiv_classical_e7740baf433d737c.yaml}
+  CYaml-Line:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Line_classical_74c30b8c4a9b2e0e.yaml}
+  CYaml-AbemaTV:            { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/AbemaTV_classical_807b1ae8af5e7b35.yaml}
+  CYaml-Niconico:           { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Niconico_classical_c72cbc46c7fcaa45.yaml}
+  # 🇰🇷 整点泡菜
+  CYaml-Naver:              { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Naver_classical_66928a6f713cd35b.yaml}
+  CYaml-PandoraTV:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/PandoraTV_classical_2f875867bfdae2b5.yaml}
+  CYaml-KakaoTalk:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/KakaoTalk_classical_f766060b80cf4370.yaml}
+  # 🇺🇸 整点炸鸡
+  CYaml-eBay:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/eBay_classical_081507c8a5465662.yaml}
+  CYaml-Visa:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/VISA_classical_80143ddc8256fff9.yaml}
+  CYaml-Mastercard:         { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/Mastercard_classical_621c776b37345f29.yaml}
+  CYaml-PayPal:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/PayPal_classical_3d035a8c84b7c305.yaml}
+  # 📱 电子通讯
+  CYaml-VoIP:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/VoIP_classical_3b9e27e7a68ad544.yaml}
+  CYaml-Telegram:           { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Telegram_classical_ec67e1f0a43104a8.yaml}
+  CText-Telegram:           { interval: 259000, type: http, behavior: classical, format: text,  url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/Telegram.list}
+  # 💃 社交平台
+  CYaml-RSSHub:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/RSSHub_classical_0311f266e86c6bc0.yaml}
+  CYaml-Bangumi:            { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/Bangumi_classical_e219e8b7887a67ea.yaml}
+  CYaml-Stage1st:           { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/Stage1st_classical_1b41a38ec459c6e6.yaml}
+  CYaml-Discuz:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/Discuz_classical_ed98445e07f143ea.yaml}
+  CYaml-Discourse:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/Discourse_classical_c9718747bb18f3c8.yaml}
+  CYaml-Reddit:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Reddit_classical_cbad68a48ebdfd73.yaml}
+  CYaml-Tumblr:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Tumblr_classical_fe735405830ff984.yaml}
+  CYaml-Discord:            { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Discord_classical_6d212a56316192c6.yaml}
+  CYaml-Twitter:            { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Twitter_classical_d405159ccf6c8682.yaml}
+  CYaml-Whatsapp:           { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Whatsapp_classical_cd2dafda3f58a9b4.yaml}
+  CYaml-Threads:            { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/Threads_classical_bc78c862bfbd600c.yaml}
+  CYaml-Instagram:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Instagram_classical_8f2bea3580d2acf2.yaml}
+  CYaml-Facebook:           { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Facebook_classical_3eb8d1939ee51178.yaml}
+  CYaml-SocialMediaGlobal:  { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/SocialMediaGlobal_classical_90965bd56bc873f2.yaml}
+  # 🍻 哔哩哔哩
+  CYaml-BiliBiliGame:       { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/BiliBiliGame_classical_81e3cdb79edeff18.yaml}
+  CYaml-BiliBili:           { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/BiliBili_classical_e094628621c39bfc.yaml}
+  CText-Bilibili:           { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/Bilibili.list}
+  # 🌟 抖音视频
+  CYaml-TikTok:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/TikTok_classical_c510421d706b99d3.yaml}
+  CText-TikTok:             { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/TikTok.list}
+  # 📹 巴哈姆特
+  CYaml-Bahamut:            { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Bahamut_classical_8f27a743c653ac4a.yaml}
+  CText-Bahamut:            { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/Bahamut.list}
+  # 🎥 国外媒体
+  CText-Emby_Proxy:         { interval: 259000, type: http, behavior: classical, format: text, url: https://gist.githubusercontent.com/Syunraii/d50c85df76108e5e1e356292e2d141b6/raw/Emby_Proxy}
+
+  CText-Emby:               { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/Emby.list}
+  CYaml-Emby:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Emby_classical_180f1a170031dab2.yaml}
+  CYaml-Plex:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/Plex_classical_577173e46544b1a5.yaml}
+  CYaml-TMDB:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/TMDB_classical_54a8852fb4b9701e.yaml}
+  CYaml-TVDB:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/TVDB_classical_4df006046de0a6f7.yaml}
+  CYaml-IMDB:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/IMDB_classical_e94ae0b75feb981f.yaml}
+  CYaml-Kick:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/Kick_classical_f099fa63430b7a4c.yaml}
+  CYaml-Twitch:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Twitch_classical_eb9925a7faea684e.yaml}
+  CYaml-YouTube:            { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/YouTube_classical_59b6d0fe3b15c19e.yaml}
+  CYaml-Netflix:            { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Netflix_classical_c2f68b0a92395ef4.yaml}
+  CYaml-Disney:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Disney_classical_4359ca60d289bb6f.yaml}
+  CText-ProxyMedia:         { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/ProxyMedia.list}
+  CYaml-GlobalMedia:        { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/GlobalMedia_classical_f0880cec2c24ebd6.yaml}
+  # 🎬 国内媒体
+  CText-Emby_Direct:        { interval: 259000, type: http, behavior: classical, format: text, url: https://gist.githubusercontent.com/Syunraii/d50c85df76108e5e1e356292e2d141b6/raw/Emby_Direct}
+
+  CYaml-Dandanplay:         { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Dandanplay_classical_0c63f47cb3c323c9.yaml}
+  CYaml-ChinaMedia:         { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/ChinaMedia_classical_5eda3320a55c6422.yaml}
+  # 🎮 游戏平台
+  CYaml-Mojang:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/Mojang_classical_179b69ed6e6af377.yaml}
+  CYaml-KuroGames:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/KuroGames_classical_179706dddb1bac59.yaml}
+  CYaml-SteamCN:            { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/SteamCN_classical_f12eaf58b7866555.yaml}
+  CYaml-Steam:              { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Steam_classical_30f94ece8f1dec40.yaml}
+  CYaml-Game:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Game_classical_0157fbace3563b60.yaml}
+  CYaml-GlobalGame:         { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/GlobalGame_classical_f8d067b0c35d9641.yaml}
+  # 🐳 开发工具
+  CYaml-LinuxDo:            { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/LinuxDo_classical_97b1b6510d8913b1.yaml}
+  CYaml-NodeSeek:           { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/NodeSeek_classical_f64cb56ffc520b37.yaml}
+  CYaml-GitHub:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/GitHub_classical_66f5a463ca33f147.yaml}
+  CText-Github:             { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/Github.list}
+  CYaml-Developer:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Developer_classical_a7c82b712f3668fd.yaml}
+  CText-Dev:                { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/666OS/rules/refs/heads/release/mihomo/Dev.txt}
+  # 🕊️ 谷歌服务
+  CYaml-Google:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Google_classical_fe2edb12daf1b32f.yaml}
+  CYaml-Alphabet:           { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Alphabet_classical_a8939eac3e757b17.yaml}
+  # Ⓜ️ 微软服务
+  CYaml-MicrosoftProxy:     { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/MicrosoftProxy_classical_8907083dc6134b4f.yaml}
+  CYaml-Microsoft:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Microsoft_classical_e67099aa280f921f.yaml}
+  # 🍏 苹果服务
+  CYaml-iCloud:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/iCloud_classical_126b2d39c45db9a6.yaml}
+  CYaml-AppleCDN:           { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/AppleCDN_classical_87094935172240d5.yaml}
+  CYaml-AppStore:           { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/AppStore_classical_4b40a053943d24c8.yaml}
+  CYaml-AppleMusic:         { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/AppleMusic_classical_d29fca5460d9ff94.yaml}
+  CYaml-AppleDirect:        { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/AppleDirect_classical_7b599bf8fa6e635a.yaml}
+  # 🍎 苹果服务
+  CYaml-AppleTV:            { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/AppleTV_classical_86f028de323ba85a.yaml}
+  CYaml-AppleNews:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/AppleNews_classical_cf057b111b812553.yaml}
+  CYaml-AppleMedia:         { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/AppleMedia_classical_91951093a153e994.yaml}
+  CYaml-AppleProxy:         { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/AppleProxy_classical_5426fdc73399c31b.yaml}
+  CYaml-Apple:              { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Apple_classical_0fa29647e779e764.yaml}
+  # ☁️ 云服务商  
+  CYaml-IPFS:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/IPFS_classical_22f13cf29a488517.yaml}
+  CYaml-CloudflareIPFS:     { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/CloudflareIPFS_classical_0ca28b9c998a94ef.yaml}
+  CYaml-MEGA:               { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/MEGA_classical_e5048bca30c502ba.yaml}
+  CYaml-PikPak:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/PikPak_classical_5bc55f33e826c928.yaml}
+  CYaml-GlobalNetDisk:      { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/GlobalNetDisk_classical_8558cb40afba36d3.yaml}
+
+  CYaml-Vercel:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Vercel_classical_4ead8ce42aadafcd.yaml}
+  CYaml-Netlify:            { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/Netlify_classical_4110dd082eccab22.yaml}
+  CYaml-Wordpress:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Wordpress_classical_c9c8f8c90f2087f8.yaml}
+
+  CYaml-Cloudflare:         { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Cloudflare_classical_896dbe0a45adbef2.yaml}
+
+  CYaml-Azure:              { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Azure_classical_a5f38efc75afa09c.yaml}
+  CYaml-AWS:                { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/AWS_classical_dae0e632fba7d5c1.yaml}
+  CYaml-AmazonCloud:        { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/AmazonCloud_classical_522c27c2e18efc91.yaml}
+  CYaml-Akamai:             { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/Akamai_classical_6212b0b31d95328d.yaml}
+  CYaml-AkamaiCloud:        { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/AkamaiCloud_classical_5e9e432587d96bc8.yaml}
+  CText-Oracle:             { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/Oracle.list}
+
+  CYaml-GlobalCloud:        { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/GlobalCloud_classical_da3af5d0c5699f73.yaml}
+  # 🍟 整点薯条
+  CYaml-SpeedTestGlobal:    { interval: 259000, type: http, behavior: classical, format: yaml, url: https://kelee.one/Tool/Clash/Rule/SpeedtestInternational.yaml}
+  CYaml-GlobalCDN:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://rule-26r.pages.dev/data/_shared/artifacts/GlobalCDN_classical_ed347d60ce9ce71f.yaml}
+  CYaml-GlobalIPTV:         { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/GlobalIPTV_classical_4976c95aab797531.yaml}
+  CText-Proxy:              { interval: 259000, type: http, behavior: classical, format: text, url: https://raw.githubusercontent.com/Repcz/Tool/X/mihomo/Rules/Proxy.list}
+  DMrs-Global:              { interval: 259000, type: http, behavior: domain, format: mrs, url: https://magicrule.pages.dev/data/_shared/artifacts/Global_domain-mrs_11fcf4421fdad82d.mrs}
+  # 🍔 整点汉堡
+  CYaml-SpeedTestCN:        { interval: 259000, type: http, behavior: classical, format: yaml, url: https://kelee.one/Tool/Clash/Rule/SpeedtestChina.yaml}
+  CYaml-ChinaIPTV:          { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/ChinaIPTV_classical_b441dcd933c5e123.yaml}
+  CYaml-ChinaASN:           { interval: 259000, type: http, behavior: classical, format: yaml, url: https://magicrule.pages.dev/data/_shared/artifacts/ChinaASN_classical_c9dae92ad3cbcfb1.yaml}
+  IMrs-ChinaIPs:            { interval: 259000, type: http, behavior: ipcidr, format: mrs, url: https://magicrule.pages.dev/data/_shared/artifacts/ChinaIPs_ipcidr-mrs_b1f5c4b4a88c72f3.mrs}
+  DMrs-China:               { interval: 259000, type: http, behavior: domain, format: mrs, url: https://magicrule.pages.dev/data/_shared/artifacts/China_domain-mrs_e758d02261cd6dbf.mrs}
+  IMrs-China:               { interval: 259000, type: http, behavior: ipcidr, format: mrs, url: https://magicrule.pages.dev/data/_shared/artifacts/China_ipcidr-mrs_d17806eb84626c69.mrs}
+
+rules:
+  - RULE-SET,CYaml-Lan,🎯 直接连接
+  - RULE-SET,CText-Lan,🎯 直接连接
+  - RULE-SET,CYaml-Direct,🎯 直接连接
+  - RULE-SET,CText-Direct,🎯 直接连接
+  - GEOSITE,private,🎯 直接连接
+  - GEOIP,private,🎯 直接连接
+
+  - RULE-SET,CYaml-GameDownload,🍔 整点汉堡
+  - RULE-SET,CText-DownloadCDN_Global,🍟 整点薯条
+  - RULE-SET,CText-DownloadCDN_CN,🍔 整点汉堡
+  - RULE-SET,CYaml-Download,🍔 整点汉堡
+
+  # 🚫 隐私拦截
+  - RULE-SET,CYaml-STUN,🚫 隐私拦截
+  - RULE-SET,CText-Reject,🚫 隐私拦截
+  - RULE-SET,CText-Prevent_DNS_Leaks,🚫 隐私拦截
+  - RULE-SET,DMrs-Privacy,🚫 隐私拦截
+  - RULE-SET,IMrs-Privacy,🚫 隐私拦截
+  - RULE-SET,CYaml-Hijacking,🚫 隐私拦截
+  - RULE-SET,CText-Tracking,🚫 隐私拦截
+  - RULE-SET,DMrs-AdvertisingLite,🚫 隐私拦截
+  - RULE-SET,IMrs-AdvertisingLite,🚫 隐私拦截
+ 
+  - RULE-SET,CText-RejectNoDropNonIp,🚫 隐私拦截
+  - RULE-SET,CText-RejectDropNonIp,🚫 隐私拦截
+  - RULE-SET,CText-RejectNonIp,🚫 隐私拦截
+  - RULE-SET,DText-Reject,🚫 隐私拦截
+  - RULE-SET,DText-RejectExtra,🚫 隐私拦截
+  - RULE-SET,CText-RejectIp,🚫 隐私拦截
+  # 📵 软件升级
+  - DOMAIN-SUFFIX,paddleapi.com,📵 软件升级
+  - DOMAIN-SUFFIX,daisydiskapp.com,📵 软件升级
+  - RULE-SET,CYaml-AppleUpdate,📵 软件升级
+  - RULE-SET,CText-SystemOTA,📵 软件升级
+
+
+
+  # ####自定义分流 Start####
+  - DOMAIN-SUFFIX,ctyunxs.cn,🎞️ 媒体推流
+  # # Nsfw-推流
+  - DOMAIN-SUFFIX,surrit.com,🎞️ 媒体推流
+
+  # # App-Folo
+  - DOMAIN-SUFFIX,folo.is,💃 社交平台
+  # # App-Muse
+  - DOMAIN-SUFFIX,muse.ai,🤖 人工智能
+  # # App-Cue
+  - DOMAIN-SUFFIX,cue.im,🤖 人工智能
+  - DOMAIN-SUFFIX,manus.im,🤖 人工智能
+  # #####自定义分流 End#####
+
+  # 🤖 人工智能
+  - RULE-SET,CYaml-Grok,🤖 人工智能
+  - RULE-SET,CYaml-OpenAI,🤖 人工智能
+  - RULE-SET,CYaml-Gemini,🤖 人工智能
+  - RULE-SET,CYaml-Cursor,🤖 人工智能
+  - RULE-SET,CYaml-Anthropic,🤖 人工智能
+  # - RULE-SET,CYaml-GlobalAI,🤖 人工智能
+  - RULE-SET,CText-AI,🤖 人工智能
+  - RULE-SET,DText-AI_NonIp,🤖 人工智能
+  - RULE-SET,IText-AI_Ip,🤖 人工智能
+  # 📚 学术研究
+  - RULE-SET,CYaml-Picacg,📚 学术研究
+  - RULE-SET,CYaml-EHGallery,📚 学术研究
+  - RULE-SET,CYaml-CopyManga,📚 学术研究
+  - RULE-SET,CYaml-GlobalScholar,📚 学术研究
+  # 🔞 限制浏览
+  - RULE-SET,CText-Porn1,🔞 限制浏览
+  - RULE-SET,CText-Porn2,🔞 限制浏览
+  # 💰 加密货币
+  - RULE-SET,CYaml-OneKey,💰 加密货币
+  - RULE-SET,CYaml-Bybit,💰 加密货币
+  - RULE-SET,CYaml-Binance,💰 加密货币
+  - RULE-SET,CYaml-Cryptocurrency,💰 加密货币
+  - RULE-SET,CText-Crypto,💰 加密货币
+  # 🇯🇵 整点烧鸟
+  - RULE-SET,CYaml-NHK,🇯🇵 整点烧鸟
+  - RULE-SET,CYaml-Asahi,🇯🇵 整点烧鸟
+  - RULE-SET,CYaml-Nikkei,🇯🇵 整点烧鸟
+  - RULE-SET,CYaml-DMM,🇯🇵 整点烧鸟
+  - RULE-SET,CYaml-Pixiv,🇯🇵 整点烧鸟
+  - RULE-SET,CYaml-Line,🇯🇵 整点烧鸟
+  - RULE-SET,CYaml-AbemaTV,🇯🇵 整点烧鸟
+  - RULE-SET,CYaml-Niconico,🇯🇵 整点烧鸟
+  # 🇰🇷 整点泡菜
+  - RULE-SET,CYaml-Naver,🇰🇷 整点泡菜
+  - RULE-SET,CYaml-PandoraTV,🇰🇷 整点泡菜
+  - RULE-SET,CYaml-KakaoTalk,🇰🇷 整点泡菜
+  # 🇺🇸 整点炸鸡
+  - RULE-SET,CYaml-eBay,🇺🇸 整点炸鸡
+  - RULE-SET,CYaml-Visa,🇺🇸 整点炸鸡
+  - RULE-SET,CYaml-Mastercard,🇺🇸 整点炸鸡
+  - RULE-SET,CYaml-PayPal,🇺🇸 整点炸鸡
+  # 📱 电子通讯
+  - RULE-SET,CYaml-VoIP,📱 电子通讯
+  - RULE-SET,CYaml-Telegram,📱 电子通讯
+  - RULE-SET,CText-Telegram,📱 电子通讯
+  # 💃 社交平台
+  - RULE-SET,CYaml-RSSHub,💃 社交平台
+  - RULE-SET,CYaml-Bangumi,💃 社交平台
+  - RULE-SET,CYaml-Stage1st,💃 社交平台
+  - RULE-SET,CYaml-Discuz,💃 社交平台
+  - RULE-SET,CYaml-Discourse,💃 社交平台
+  - RULE-SET,CYaml-Reddit,💃 社交平台
+  - RULE-SET,CYaml-Tumblr,💃 社交平台
+  - RULE-SET,CYaml-Discord,💃 社交平台
+  - RULE-SET,CYaml-Twitter,💃 社交平台
+  - RULE-SET,CYaml-Whatsapp,💃 社交平台
+  - RULE-SET,CYaml-Threads,💃 社交平台
+  - RULE-SET,CYaml-Instagram,💃 社交平台
+  - RULE-SET,CYaml-Facebook,💃 社交平台
+  - RULE-SET,CYaml-SocialMediaGlobal,💃 社交平台
+  # 🍻 哔哩哔哩
+  - RULE-SET,CYaml-BiliBiliGame,🍻 哔哩哔哩
+  - RULE-SET,CYaml-BiliBili,🍻 哔哩哔哩
+  - RULE-SET,CText-Bilibili,🍻 哔哩哔哩
+  # 🌟 抖音视频
+  - RULE-SET,CYaml-TikTok,🌟 抖音视频
+  - RULE-SET,CText-TikTok,🌟 抖音视频
+  # 📹 巴哈姆特
+  - RULE-SET,CYaml-Bahamut,📹 巴哈姆特
+  - RULE-SET,CText-Bahamut,📹 巴哈姆特
+  # 🎥 国外媒体
+  - RULE-SET,CText-Emby,🎥 国外媒体
+  - RULE-SET,CYaml-Emby,🎥 国外媒体
+  - RULE-SET,CYaml-Plex,🎥 国外媒体
+  - RULE-SET,CYaml-TMDB,🎥 国外媒体
+  - RULE-SET,CYaml-TVDB,🎥 国外媒体
+  - RULE-SET,CYaml-IMDB,🎥 国外媒体
+  - RULE-SET,CYaml-Kick,🎥 国外媒体
+  - RULE-SET,CYaml-Twitch,🎥 国外媒体
+  - RULE-SET,CYaml-YouTube,🎥 国外媒体
+  - RULE-SET,CYaml-Netflix,🎥 国外媒体
+  - RULE-SET,CYaml-Disney,🎥 国外媒体
+  - RULE-SET,CText-ProxyMedia,🎥 国外媒体
+  - RULE-SET,CYaml-GlobalMedia,🎥 国外媒体
+  # 🎬 国内媒体
+  - RULE-SET,CYaml-Dandanplay,🎬 国内媒体
+  - RULE-SET,CYaml-ChinaMedia,🎬 国内媒体
+  # 🎮 游戏平台
+  - RULE-SET,CYaml-Mojang,🎮 游戏平台
+  - RULE-SET,CYaml-KuroGames,🎮 游戏平台
+  - RULE-SET,CYaml-SteamCN,🎮 游戏平台
+  - RULE-SET,CYaml-Steam,🎮 游戏平台
+  - RULE-SET,CYaml-Game,🎮 游戏平台
+  - RULE-SET,CYaml-GlobalGame,🎮 游戏平台
+  # 🐳 开发工具
+  - RULE-SET,CYaml-LinuxDo,🐳 开发工具
+  - RULE-SET,CYaml-NodeSeek,🐳 开发工具
+  - RULE-SET,CYaml-GitHub,🐳 开发工具
+  - RULE-SET,CText-Github,🐳 开发工具
+  - RULE-SET,CYaml-Developer,🐳 开发工具
+  - RULE-SET,CText-Dev,🐳 开发工具
+  # 🕊️ 谷歌服务
+  - RULE-SET,CYaml-Google,🕊️ 谷歌服务
+  - RULE-SET,CYaml-Alphabet,🕊️ 谷歌服务
+  # Ⓜ️ 微软服务
+  - RULE-SET,CYaml-MicrosoftProxy,Ⓜ️ 微软服务
+  - RULE-SET,CYaml-Microsoft,Ⓜ️ 微软服务
+  # 🍏 苹果服务
+  - RULE-SET,CYaml-iCloud,🍏 苹果服务
+  - RULE-SET,CYaml-AppleCDN,🍏 苹果服务
+  - RULE-SET,CYaml-AppStore,🍏 苹果服务
+  - RULE-SET,CYaml-AppleMusic,🍏 苹果服务
+  - RULE-SET,CYaml-AppleDirect,🍏 苹果服务
+  # 🍎 苹果服务
+  - RULE-SET,CYaml-AppleTV,🍎 苹果服务
+  - RULE-SET,CYaml-AppleNews,🍎 苹果服务
+  - RULE-SET,CYaml-AppleMedia,🍎 苹果服务
+  - RULE-SET,CYaml-AppleProxy,🍎 苹果服务
+  - RULE-SET,CYaml-Apple,🍎 苹果服务
+  # ☁️ 云服务商
+  - DOMAIN-SUFFIX,challenges.cloudflare.com,☁️ 云服务商
+  - RULE-SET,CYaml-IPFS,☁️ 云服务商
+  - RULE-SET,CYaml-CloudflareIPFS,☁️ 云服务商
+  - RULE-SET,CYaml-MEGA,☁️ 云服务商
+  - RULE-SET,CYaml-PikPak,☁️ 云服务商
+  - RULE-SET,CYaml-GlobalNetDisk,☁️ 云服务商
+  - RULE-SET,CYaml-Vercel,☁️ 云服务商
+  - RULE-SET,CYaml-Netlify,☁️ 云服务商
+  - RULE-SET,CYaml-Wordpress,☁️ 云服务商
+  - RULE-SET,CYaml-Cloudflare,☁️ 云服务商
+  - RULE-SET,CYaml-Azure,☁️ 云服务商
+  - RULE-SET,CYaml-AWS,☁️ 云服务商
+  - RULE-SET,CYaml-AmazonCloud,☁️ 云服务商
+  - RULE-SET,CYaml-Akamai,☁️ 云服务商
+  - RULE-SET,CYaml-AkamaiCloud,☁️ 云服务商
+  - RULE-SET,CText-Oracle,☁️ 云服务商
+  - RULE-SET,CYaml-GlobalCloud,☁️ 云服务商
+  # 🍟 整点薯条
+  - RULE-SET,CYaml-SpeedTestGlobal,🍟 整点薯条
+  - RULE-SET,CYaml-GlobalCDN,🍟 整点薯条
+  - RULE-SET,CYaml-GlobalIPTV,🍟 整点薯条
+  - RULE-SET,CText-Proxy,🍟 整点薯条
+  - RULE-SET,DMrs-Global,🍟 整点薯条
+  # 🍔 整点汉堡
+  - RULE-SET,CYaml-SpeedTestCN,🍔 整点汉堡
+  - RULE-SET,CYaml-ChinaIPTV,🍔 整点汉堡
+  - RULE-SET,CYaml-ChinaASN,🍔 整点汉堡
+  - RULE-SET,IMrs-ChinaIPs,🍔 整点汉堡
+  - RULE-SET,DMrs-China,🍔 整点汉堡
+  - RULE-SET,IMrs-China,🍔 整点汉堡
+  # 兜底
+  - MATCH,⛔ 让我访问
